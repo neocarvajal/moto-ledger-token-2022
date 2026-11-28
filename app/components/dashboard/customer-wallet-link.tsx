@@ -202,7 +202,7 @@ export function CustomerWalletLink({
           buyerWalletAddress
         );
 
-      const instruction = client.registro.instructions.vincularWalletCliente({
+      const instruction = await client.registro.instructions.vincularWalletCliente({
         owner: ownerSigner,
         wallet: createNoopSigner(buyerWalletAddress),
         concesionario: dealershipAddress,

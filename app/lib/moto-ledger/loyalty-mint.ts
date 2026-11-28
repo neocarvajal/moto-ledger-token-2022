@@ -100,7 +100,7 @@ export async function createLoyaltyMint({
     .send();
 
   const configureProgramInstruction =
-    client.registro.instructions.configurarProgramaFidelidad({
+    await client.registro.instructions.configurarProgramaFidelidad({
       owner,
       concesionario,
       programaFidelidad,

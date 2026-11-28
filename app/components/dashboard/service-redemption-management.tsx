@@ -323,7 +323,7 @@ export function ServiceRedemptionManagement({ concesionario, nombreConcesionario
     const existing = await client.rpc.getAccountInfo(canjeServicio, { encoding: "base64" }).send();
     if (existing.value) throw new Error("El identificador de canje ya existe. Cancela la solicitud y genera un nuevo QR.");
     const moto = await client.registro.accounts.moto.fetch(address(selectedSaleRecord.data.moto));
-    const instruction = client.registro.instructions.canjearServicio({
+    const instruction = await client.registro.instructions.canjearServicio({
       owner: connected.signer,
       wallet: createNoopSigner(address(wallet)),
       concesionario: address(concesionario),

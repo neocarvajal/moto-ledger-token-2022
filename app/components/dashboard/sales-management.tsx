@@ -402,7 +402,7 @@ export function SalesManagement({
       if (motorcycle.data.vendida) throw new Error("Esta moto ya fue vendida.");
 
       const [venta] = await deriveVentaPda(address(motorcycle.address));
-      const saleInstruction = client.registro.instructions.registrarVenta({
+      const saleInstruction = await client.registro.instructions.registrarVenta({
         owner: connected.signer,
         concesionario: dealerAddress,
         cliente,
@@ -464,7 +464,7 @@ export function SalesManagement({
             });
 
           const [autoridadFidelidad] = await deriveAutoridadFidelidadPda(dealerAddress);
-          const rewardInstruction = client.registro.instructions.otorgarPuntos({
+          const rewardInstruction = await client.registro.instructions.otorgarPuntos({
             owner: connected.signer,
             concesionario: dealerAddress,
             programaFidelidad,
@@ -488,7 +488,7 @@ export function SalesManagement({
           awardedPoints = loyaltyProgram.data.puntosPorVenta;
           awardedWallet = customerWallet;
         } else {
-          result = await saleInstruction.sendTransaction();
+          result = await client.sendTransaction(saleInstruction);
         }
       } catch (sendError) {
         // Some wallet extensions can report "Cancelled" after the transaction
