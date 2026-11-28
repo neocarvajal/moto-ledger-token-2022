@@ -1110,7 +1110,7 @@ pub mod registro {
         msg!("CanjearServicio checkpoint 4g: validating token account mint");
         require_keys_eq!(
             context.accounts.token_account.mint,
-            context.accounts.mint.key(),
+            context.accounts.programa_fidelidad.mint,
             Errores::MintInvalido
         );
         msg!("CanjearServicio checkpoint 4h: token account mint valid");
