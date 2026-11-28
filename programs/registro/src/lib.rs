@@ -997,7 +997,7 @@ pub mod registro {
         Ok(())
     }
 
-    /// Burns the customer's non-transferable BERA points and stores an on-chain receipt.
+    /// Burns the customer's non-transferable loyalty points and stores an on-chain receipt.
     /// Both the dealership owner and the linked customer wallet must sign.
     pub fn canjear_servicio(
         context: Context<CanjearServicio>,
@@ -1160,7 +1160,7 @@ pub mod registro {
         });
 
         msg!(
-            "Canje confirmado: {} por {} BERA. Cliente: {}",
+            "Canje confirmado: {} por {} puntos. Cliente: {}",
             nombre_servicio,
             puntos,
             context.accounts.cliente.key()
@@ -1610,7 +1610,7 @@ pub struct CanjearServicio<'info> {
     #[account(mut)]
     pub owner: Signer<'info>,
 
-    /// The customer signs to authorize burning their BERA balance.
+    /// The customer signs to authorize burning their loyalty points balance.
     pub wallet: Signer<'info>,
 
     #[account(
@@ -1770,7 +1770,7 @@ pub enum Errores {
     CatalogoLleno,
     #[msg("El nombre del servicio debe contener entre 1 y 40 caracteres")]
     NombreServicioInvalido,
-    #[msg("El cliente no tiene suficientes puntos BERA para este servicio")]
+    #[msg("El cliente no tiene suficientes puntos para este servicio")]
     SaldoInsuficiente,
     #[msg("El identificador del canje debe ser mayor a cero")]
     IdCanjeInvalido,
