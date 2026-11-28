@@ -3,7 +3,7 @@
 **Gestión de concesionarios, trazabilidad de motocicletas y fidelización con Solana y Token-2022.**
 
 <p align="center">
-  <img src="assets/moto-ledger-preview-.gif" alt="Dashboard de MotoLedger" width="100%">
+  <img src="assets/moto-ledger-token-2022.png" alt="Dashboard de MotoLedger" width="100%">
 </p>
 
 > **Red:** Solana Devnet  
