@@ -33,12 +33,14 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findCatalogoServiciosPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const INICIALIZAR_CATALOGO_SERVICIOS_DISCRIMINATOR: ReadonlyUint8Array =
@@ -109,6 +111,140 @@ export function getInicializarCatalogoServiciosInstructionDataCodec(): FixedSize
     getInicializarCatalogoServiciosInstructionDataEncoder(),
     getInicializarCatalogoServiciosInstructionDataDecoder()
   );
+}
+
+export type InicializarCatalogoServiciosAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  catalogoServicios?: TAccountCatalogoServicios;
+  systemProgram?: TAccountSystemProgram;
+};
+
+export async function getInicializarCatalogoServiciosInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: InicializarCatalogoServiciosAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCatalogoServicios,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  InicializarCatalogoServiciosInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    catalogoServicios: {
+      value: input.catalogoServicios ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Resolve default values.
+  if (!accounts.catalogoServicios.value) {
+    accounts.catalogoServicios.value = await findCatalogoServiciosPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("catalogoServicios", accounts.catalogoServicios),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getInicializarCatalogoServiciosInstructionDataEncoder().encode({}),
+    programAddress,
+  } as InicializarCatalogoServiciosInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type InicializarCatalogoServiciosInput<

@@ -41,12 +41,21 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findAsociacionClientePda,
+  findClientePda,
+  findConcesionarioPda,
+  findMotoPda,
+  findVentaPda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const REGISTRAR_VENTA_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array(
@@ -152,6 +161,252 @@ export function getRegistrarVentaInstructionDataCodec(): Codec<
     getRegistrarVentaInstructionDataEncoder(),
     getRegistrarVentaInstructionDataDecoder()
   );
+}
+
+export type RegistrarVentaAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput = InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput = InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput = InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario?: TAccountConcesionario;
+  cliente?: TAccountCliente;
+  asociacionCliente?: TAccountAsociacionCliente;
+  moto?: TAccountMoto;
+  venta?: TAccountVenta;
+  systemProgram?: TAccountSystemProgram;
+  nombreConcesionario: RegistrarVentaInstructionDataArgs["nombreConcesionario"];
+  serial: RegistrarVentaInstructionDataArgs["serial"];
+  cedulaCliente: RegistrarVentaInstructionDataArgs["cedulaCliente"];
+  precioVenta: RegistrarVentaInstructionDataArgs["precioVenta"];
+};
+
+export async function getRegistrarVentaInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: RegistrarVentaAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCliente,
+    TAccountAsociacionCliente,
+    TAccountMoto,
+    TAccountVenta,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  RegistrarVentaInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    cliente: {
+      value: input.cliente ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    asociacionCliente: {
+      value: input.asociacionCliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    moto: { value: input.moto ?? null, isSigner: false, isWritable: true },
+    venta: { value: input.venta ?? null, isSigner: false, isWritable: true },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.concesionario.value) {
+    accounts.concesionario.value = await findConcesionarioPda(
+      {
+        nombreConcesionario: getNonNullResolvedInstructionInput(
+          "nombreConcesionario",
+          args.nombreConcesionario
+        ),
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.cliente.value) {
+    accounts.cliente.value = await findClientePda(
+      {
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+        cedulaCliente: getNonNullResolvedInstructionInput(
+          "cedulaCliente",
+          args.cedulaCliente
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.asociacionCliente.value) {
+    accounts.asociacionCliente.value = await findAsociacionClientePda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.moto.value) {
+    accounts.moto.value = await findMotoPda(
+      {
+        serial: getNonNullResolvedInstructionInput("serial", args.serial),
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.venta.value) {
+    accounts.venta.value = await findVentaPda(
+      {
+        moto: getAddressFromResolvedInstructionAccount(
+          "moto",
+          accounts.moto.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("cliente", accounts.cliente),
+      getAccountMeta("asociacionCliente", accounts.asociacionCliente),
+      getAccountMeta("moto", accounts.moto),
+      getAccountMeta("venta", accounts.venta),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getRegistrarVentaInstructionDataEncoder().encode(
+      args as RegistrarVentaInstructionDataArgs
+    ),
+    programAddress,
+  } as RegistrarVentaInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type RegistrarVentaInput<

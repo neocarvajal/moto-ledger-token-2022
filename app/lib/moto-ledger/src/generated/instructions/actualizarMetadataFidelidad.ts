@@ -39,12 +39,18 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findAutoridadFidelidadPda,
+  findMetadataFidelidadPda,
+  findProgramaFidelidadPda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const ACTUALIZAR_METADATA_FIDELIDAD_DISCRIMINATOR: ReadonlyUint8Array =
@@ -133,6 +139,198 @@ export function getActualizarMetadataFidelidadInstructionDataCodec(): Codec<
     getActualizarMetadataFidelidadInstructionDataEncoder(),
     getActualizarMetadataFidelidadInstructionDataDecoder()
   );
+}
+
+export type ActualizarMetadataFidelidadAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMetadataFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountAutoridadFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMint extends InstructionAccountInput = InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  programaFidelidad?: TAccountProgramaFidelidad;
+  metadataFidelidad?: TAccountMetadataFidelidad;
+  autoridadFidelidad?: TAccountAutoridadFidelidad;
+  mint: TAccountMint;
+  metadataCid: ActualizarMetadataFidelidadInstructionDataArgs["metadataCid"];
+  imageCid: ActualizarMetadataFidelidadInstructionDataArgs["imageCid"];
+};
+
+export async function getActualizarMetadataFidelidadInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput,
+  TAccountMetadataFidelidad extends InstructionAccountInput,
+  TAccountAutoridadFidelidad extends InstructionAccountInput,
+  TAccountMint extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: ActualizarMetadataFidelidadAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountProgramaFidelidad,
+    TAccountMetadataFidelidad,
+    TAccountAutoridadFidelidad,
+    TAccountMint
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  ActualizarMetadataFidelidadInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMetadataFidelidad,
+      InstructionAccountInputAddress<TAccountMetadataFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAutoridadFidelidad,
+      InstructionAccountInputAddress<TAccountAutoridadFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMint,
+      InstructionAccountInputAddress<TAccountMint>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    programaFidelidad: {
+      value: input.programaFidelidad ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    metadataFidelidad: {
+      value: input.metadataFidelidad ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    autoridadFidelidad: {
+      value: input.autoridadFidelidad ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    mint: { value: input.mint ?? null, isSigner: false, isWritable: false },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.programaFidelidad.value) {
+    accounts.programaFidelidad.value = await findProgramaFidelidadPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.metadataFidelidad.value) {
+    accounts.metadataFidelidad.value = await findMetadataFidelidadPda(
+      {
+        programaFidelidad: getAddressFromResolvedInstructionAccount(
+          "programaFidelidad",
+          accounts.programaFidelidad.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.autoridadFidelidad.value) {
+    accounts.autoridadFidelidad.value = await findAutoridadFidelidadPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("programaFidelidad", accounts.programaFidelidad),
+      getAccountMeta("metadataFidelidad", accounts.metadataFidelidad),
+      getAccountMeta("autoridadFidelidad", accounts.autoridadFidelidad),
+      getAccountMeta("mint", accounts.mint),
+    ],
+    data: getActualizarMetadataFidelidadInstructionDataEncoder().encode(
+      args as ActualizarMetadataFidelidadInstructionDataArgs
+    ),
+    programAddress,
+  } as ActualizarMetadataFidelidadInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMetadataFidelidad,
+      InstructionAccountInputAddress<TAccountMetadataFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAutoridadFidelidad,
+      InstructionAccountInputAddress<TAccountAutoridadFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMint,
+      InstructionAccountInputAddress<TAccountMint>
+    >
+  >);
 }
 
 export type ActualizarMetadataFidelidadInput<

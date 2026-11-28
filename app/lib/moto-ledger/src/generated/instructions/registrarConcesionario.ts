@@ -39,12 +39,15 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findConcesionarioPda, findRegistroGlobalPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const REGISTRAR_CONCESIONARIO_DISCRIMINATOR: ReadonlyUint8Array =
@@ -138,6 +141,156 @@ export function getRegistrarConcesionarioInstructionDataCodec(): Codec<
     getRegistrarConcesionarioInstructionDataEncoder(),
     getRegistrarConcesionarioInstructionDataDecoder()
   );
+}
+
+export type RegistrarConcesionarioAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountRegistroGlobal extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  registroGlobal?: TAccountRegistroGlobal;
+  concesionario?: TAccountConcesionario;
+  systemProgram?: TAccountSystemProgram;
+  nombreConcesionario: RegistrarConcesionarioInstructionDataArgs["nombreConcesionario"];
+  rifConcesionario: RegistrarConcesionarioInstructionDataArgs["rifConcesionario"];
+};
+
+export async function getRegistrarConcesionarioInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountRegistroGlobal extends InstructionAccountInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: RegistrarConcesionarioAsyncInput<
+    TAccountOwner,
+    TAccountRegistroGlobal,
+    TAccountConcesionario,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  RegistrarConcesionarioInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountRegistroGlobal,
+      InstructionAccountInputAddress<TAccountRegistroGlobal>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    registroGlobal: {
+      value: input.registroGlobal ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.registroGlobal.value) {
+    accounts.registroGlobal.value = await findRegistroGlobalPda({
+      programAddress,
+    });
+  }
+  if (!accounts.concesionario.value) {
+    accounts.concesionario.value = await findConcesionarioPda(
+      {
+        nombreConcesionario: getNonNullResolvedInstructionInput(
+          "nombreConcesionario",
+          args.nombreConcesionario
+        ),
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("registroGlobal", accounts.registroGlobal),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getRegistrarConcesionarioInstructionDataEncoder().encode(
+      args as RegistrarConcesionarioInstructionDataArgs
+    ),
+    programAddress,
+  } as RegistrarConcesionarioInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountRegistroGlobal,
+      InstructionAccountInputAddress<TAccountRegistroGlobal>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type RegistrarConcesionarioInput<

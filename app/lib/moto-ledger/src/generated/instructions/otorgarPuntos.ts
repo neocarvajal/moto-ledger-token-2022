@@ -33,12 +33,19 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findAutoridadFidelidadPda,
+  findProgramaFidelidadPda,
+  findPuntosVentaPda,
+  findWalletClientePda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const OTORGAR_PUNTOS_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -140,6 +147,317 @@ export function getOtorgarPuntosInstructionDataCodec(): FixedSizeCodec<
     getOtorgarPuntosInstructionDataEncoder(),
     getOtorgarPuntosInstructionDataDecoder()
   );
+}
+
+export type OtorgarPuntosAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput = InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput = InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountPuntosVenta extends InstructionAccountInput = InstructionAccountInput,
+  TAccountAutoridadFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMint extends InstructionAccountInput = InstructionAccountInput,
+  TAccountTokenAccount extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountTokenProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  programaFidelidad?: TAccountProgramaFidelidad;
+  venta: TAccountVenta;
+  cliente: TAccountCliente;
+  walletCliente?: TAccountWalletCliente;
+  puntosVenta?: TAccountPuntosVenta;
+  autoridadFidelidad?: TAccountAutoridadFidelidad;
+  mint: TAccountMint;
+  tokenAccount: TAccountTokenAccount;
+  tokenProgram?: TAccountTokenProgram;
+  systemProgram?: TAccountSystemProgram;
+};
+
+export async function getOtorgarPuntosInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput,
+  TAccountPuntosVenta extends InstructionAccountInput,
+  TAccountAutoridadFidelidad extends InstructionAccountInput,
+  TAccountMint extends InstructionAccountInput,
+  TAccountTokenAccount extends InstructionAccountInput,
+  TAccountTokenProgram extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: OtorgarPuntosAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountProgramaFidelidad,
+    TAccountVenta,
+    TAccountCliente,
+    TAccountWalletCliente,
+    TAccountPuntosVenta,
+    TAccountAutoridadFidelidad,
+    TAccountMint,
+    TAccountTokenAccount,
+    TAccountTokenProgram,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  OtorgarPuntosInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountPuntosVenta,
+      InstructionAccountInputAddress<TAccountPuntosVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAutoridadFidelidad,
+      InstructionAccountInputAddress<TAccountAutoridadFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMint,
+      InstructionAccountInputAddress<TAccountMint>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountTokenAccount,
+      InstructionAccountInputAddress<TAccountTokenAccount>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountTokenProgram,
+      InstructionAccountInputAddress<TAccountTokenProgram>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    programaFidelidad: {
+      value: input.programaFidelidad ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    venta: { value: input.venta ?? null, isSigner: false, isWritable: false },
+    cliente: {
+      value: input.cliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    walletCliente: {
+      value: input.walletCliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    puntosVenta: {
+      value: input.puntosVenta ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    autoridadFidelidad: {
+      value: input.autoridadFidelidad ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    mint: { value: input.mint ?? null, isSigner: false, isWritable: true },
+    tokenAccount: {
+      value: input.tokenAccount ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    tokenProgram: {
+      value: input.tokenProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Resolve default values.
+  if (!accounts.programaFidelidad.value) {
+    accounts.programaFidelidad.value = await findProgramaFidelidadPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.walletCliente.value) {
+    accounts.walletCliente.value = await findWalletClientePda(
+      {
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.puntosVenta.value) {
+    accounts.puntosVenta.value = await findPuntosVentaPda(
+      {
+        venta: getAddressFromResolvedInstructionAccount(
+          "venta",
+          accounts.venta.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.autoridadFidelidad.value) {
+    accounts.autoridadFidelidad.value = await findAutoridadFidelidadPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.tokenProgram.value) {
+    accounts.tokenProgram.value =
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" as Address<"TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA">;
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("programaFidelidad", accounts.programaFidelidad),
+      getAccountMeta("venta", accounts.venta),
+      getAccountMeta("cliente", accounts.cliente),
+      getAccountMeta("walletCliente", accounts.walletCliente),
+      getAccountMeta("puntosVenta", accounts.puntosVenta),
+      getAccountMeta("autoridadFidelidad", accounts.autoridadFidelidad),
+      getAccountMeta("mint", accounts.mint),
+      getAccountMeta("tokenAccount", accounts.tokenAccount),
+      getAccountMeta("tokenProgram", accounts.tokenProgram),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getOtorgarPuntosInstructionDataEncoder().encode({}),
+    programAddress,
+  } as OtorgarPuntosInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountPuntosVenta,
+      InstructionAccountInputAddress<TAccountPuntosVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAutoridadFidelidad,
+      InstructionAccountInputAddress<TAccountAutoridadFidelidad>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMint,
+      InstructionAccountInputAddress<TAccountMint>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountTokenAccount,
+      InstructionAccountInputAddress<TAccountTokenAccount>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountTokenProgram,
+      InstructionAccountInputAddress<TAccountTokenProgram>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type OtorgarPuntosInput<

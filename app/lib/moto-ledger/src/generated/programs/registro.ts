@@ -88,26 +88,26 @@ import {
   type WalletClienteArgs,
 } from "../accounts";
 import {
-  getActualizarMetadataFidelidadInstruction,
-  getActualizarPuntosFidelidadInstruction,
-  getActualizarServicioCatalogoInstruction,
-  getAgregarServicioCatalogoInstruction,
-  getCanjearServicioInstruction,
-  getConfigurarGarantiaInstruction,
-  getConfigurarProgramaFidelidadInstruction,
-  getDesvincularWalletClienteInstruction,
-  getEliminarMotoInstruction,
-  getInicializarCatalogoServiciosInstruction,
-  getOtorgarPuntosInstruction,
-  getReclamarGarantiaInstruction,
-  getRegistrarAsociacionClienteInstruction,
-  getRegistrarClienteInstruction,
-  getRegistrarConcesionarioInstruction,
-  getRegistrarMetadataFidelidadInstruction,
-  getRegistrarMotoInstruction,
-  getRegistrarServicioInstruction,
-  getRegistrarVentaInstruction,
-  getVincularWalletClienteInstruction,
+  getActualizarMetadataFidelidadInstructionAsync,
+  getActualizarPuntosFidelidadInstructionAsync,
+  getActualizarServicioCatalogoInstructionAsync,
+  getAgregarServicioCatalogoInstructionAsync,
+  getCanjearServicioInstructionAsync,
+  getConfigurarGarantiaInstructionAsync,
+  getConfigurarProgramaFidelidadInstructionAsync,
+  getDesvincularWalletClienteInstructionAsync,
+  getEliminarMotoInstructionAsync,
+  getInicializarCatalogoServiciosInstructionAsync,
+  getOtorgarPuntosInstructionAsync,
+  getReclamarGarantiaInstructionAsync,
+  getRegistrarAsociacionClienteInstructionAsync,
+  getRegistrarClienteInstructionAsync,
+  getRegistrarConcesionarioInstructionAsync,
+  getRegistrarMetadataFidelidadInstructionAsync,
+  getRegistrarMotoInstructionAsync,
+  getRegistrarServicioInstructionAsync,
+  getRegistrarVentaInstructionAsync,
+  getVincularWalletClienteInstructionAsync,
   parseActualizarMetadataFidelidadInstruction,
   parseActualizarPuntosFidelidadInstruction,
   parseActualizarServicioCatalogoInstruction,
@@ -128,17 +128,17 @@ import {
   parseRegistrarServicioInstruction,
   parseRegistrarVentaInstruction,
   parseVincularWalletClienteInstruction,
-  type ActualizarMetadataFidelidadInput,
-  type ActualizarPuntosFidelidadInput,
-  type ActualizarServicioCatalogoInput,
-  type AgregarServicioCatalogoInput,
-  type CanjearServicioInput,
-  type ConfigurarGarantiaInput,
-  type ConfigurarProgramaFidelidadInput,
-  type DesvincularWalletClienteInput,
-  type EliminarMotoInput,
-  type InicializarCatalogoServiciosInput,
-  type OtorgarPuntosInput,
+  type ActualizarMetadataFidelidadAsyncInput,
+  type ActualizarPuntosFidelidadAsyncInput,
+  type ActualizarServicioCatalogoAsyncInput,
+  type AgregarServicioCatalogoAsyncInput,
+  type CanjearServicioAsyncInput,
+  type ConfigurarGarantiaAsyncInput,
+  type ConfigurarProgramaFidelidadAsyncInput,
+  type DesvincularWalletClienteAsyncInput,
+  type EliminarMotoAsyncInput,
+  type InicializarCatalogoServiciosAsyncInput,
+  type OtorgarPuntosAsyncInput,
   type ParsedActualizarMetadataFidelidadInstruction,
   type ParsedActualizarPuntosFidelidadInstruction,
   type ParsedActualizarServicioCatalogoInstruction,
@@ -159,38 +159,56 @@ import {
   type ParsedRegistrarServicioInstruction,
   type ParsedRegistrarVentaInstruction,
   type ParsedVincularWalletClienteInstruction,
-  type ReclamarGarantiaInput,
-  type RegistrarAsociacionClienteInput,
-  type RegistrarClienteInput,
-  type RegistrarConcesionarioInput,
-  type RegistrarMetadataFidelidadInput,
-  type RegistrarMotoInput,
-  type RegistrarServicioInput,
-  type RegistrarVentaInput,
-  type VincularWalletClienteInput,
+  type ReclamarGarantiaAsyncInput,
+  type RegistrarAsociacionClienteAsyncInput,
+  type RegistrarClienteAsyncInput,
+  type RegistrarConcesionarioAsyncInput,
+  type RegistrarMetadataFidelidadAsyncInput,
+  type RegistrarMotoAsyncInput,
+  type RegistrarServicioAsyncInput,
+  type RegistrarVentaAsyncInput,
+  type VincularWalletClienteAsyncInput,
 } from "../instructions";
+import {
+  findAsociacionClientePda,
+  findAutoridadFidelidadPda,
+  findCanjeServicioPda,
+  findCatalogoServiciosPda,
+  findClientePda,
+  findConcesionarioPda,
+  findGarantiaPda,
+  findIndiceWalletConcesionarioPda,
+  findKilometrajeMotoPda,
+  findMetadataFidelidadPda,
+  findMotoPda,
+  findProgramaFidelidadPda,
+  findPuntosVentaPda,
+  findRegistroGlobalPda,
+  findVentaPda,
+  findWalletClientePda,
+} from "../pdas";
 
 export const REGISTRO_PROGRAM_ADDRESS =
   "64dHKqRTBciEidqLJqCvTWEGWkR1QqyYDZgomMt9AWCj" as Address<"64dHKqRTBciEidqLJqCvTWEGWkR1QqyYDZgomMt9AWCj">;
 
 export enum RegistroAccount {
-  ProgramaFidelidad,
-  MetadataFidelidad,
-  WalletCliente,
-  IndiceWalletConcesionario,
-  PuntosVenta,
-  CatalogoServicios,
-  CanjeServicio,
-  RegistroGlobal,
-  Concesionario,
-  Moto,
-  KilometrajeMoto,
-  Garantia,
-  Cliente,
   AsociacionCliente,
-  Venta,
-  Servicio,
+  CanjeServicio,
+  CatalogoServicios,
+  Cliente,
+  Concesionario,
+  Garantia,
+  IndiceWalletConcesionario,
+  KilometrajeMoto,
+  MetadataFidelidad,
+  Moto,
+  ProgramaFidelidad,
+  PuntosVenta,
   Reclamacion,
+  RegistroGlobal,
+  Servicio,
+  Venta,
+  WalletCliente,
 }
 
 export function identifyRegistroAccount(
@@ -201,67 +219,12 @@ export function identifyRegistroAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([56, 1, 9, 133, 178, 107, 116, 230])
+        new Uint8Array([87, 184, 122, 178, 43, 32, 96, 241])
       ),
       0
     )
   ) {
-    return RegistroAccount.ProgramaFidelidad;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([14, 246, 38, 45, 204, 202, 117, 0])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.MetadataFidelidad;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([206, 39, 69, 88, 47, 244, 46, 203])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.WalletCliente;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([113, 62, 144, 129, 191, 240, 92, 1])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.IndiceWalletConcesionario;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([53, 141, 188, 193, 11, 101, 106, 88])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.PuntosVenta;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([174, 10, 23, 175, 104, 198, 2, 75])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.CatalogoServicios;
+    return RegistroAccount.AsociacionCliente;
   }
   if (
     containsBytes(
@@ -278,56 +241,12 @@ export function identifyRegistroAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([178, 35, 57, 239, 58, 92, 157, 254])
+        new Uint8Array([174, 10, 23, 175, 104, 198, 2, 75])
       ),
       0
     )
   ) {
-    return RegistroAccount.RegistroGlobal;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([218, 52, 45, 199, 219, 127, 159, 179])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.Concesionario;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([181, 97, 246, 128, 209, 179, 219, 228])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.Moto;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([63, 87, 70, 218, 123, 102, 225, 46])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.KilometrajeMoto;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([152, 112, 190, 199, 106, 206, 94, 241])
-      ),
-      0
-    )
-  ) {
-    return RegistroAccount.Garantia;
+    return RegistroAccount.CatalogoServicios;
   }
   if (
     containsBytes(
@@ -344,23 +263,111 @@ export function identifyRegistroAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([87, 184, 122, 178, 43, 32, 96, 241])
+        new Uint8Array([218, 52, 45, 199, 219, 127, 159, 179])
       ),
       0
     )
   ) {
-    return RegistroAccount.AsociacionCliente;
+    return RegistroAccount.Concesionario;
   }
   if (
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([46, 19, 228, 71, 14, 149, 86, 78])
+        new Uint8Array([152, 112, 190, 199, 106, 206, 94, 241])
       ),
       0
     )
   ) {
-    return RegistroAccount.Venta;
+    return RegistroAccount.Garantia;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([113, 62, 144, 129, 191, 240, 92, 1])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.IndiceWalletConcesionario;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([63, 87, 70, 218, 123, 102, 225, 46])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.KilometrajeMoto;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([14, 246, 38, 45, 204, 202, 117, 0])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.MetadataFidelidad;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([181, 97, 246, 128, 209, 179, 219, 228])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.Moto;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([56, 1, 9, 133, 178, 107, 116, 230])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.ProgramaFidelidad;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([53, 141, 188, 193, 11, 101, 106, 88])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.PuntosVenta;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([89, 84, 23, 130, 106, 174, 206, 210])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.Reclamacion;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([178, 35, 57, 239, 58, 92, 157, 254])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.RegistroGlobal;
   }
   if (
     containsBytes(
@@ -377,12 +384,23 @@ export function identifyRegistroAccount(
     containsBytes(
       data,
       fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([89, 84, 23, 130, 106, 174, 206, 210])
+        new Uint8Array([46, 19, 228, 71, 14, 149, 86, 78])
       ),
       0
     )
   ) {
-    return RegistroAccount.Reclamacion;
+    return RegistroAccount.Venta;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([206, 39, 69, 88, 47, 244, 46, 203])
+      ),
+      0
+    )
+  ) {
+    return RegistroAccount.WalletCliente;
   }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
@@ -391,153 +409,32 @@ export function identifyRegistroAccount(
 }
 
 export enum RegistroInstruction {
-  RegistrarConcesionario,
-  ConfigurarGarantia,
-  RegistrarMoto,
-  RegistrarCliente,
-  RegistrarAsociacionCliente,
-  RegistrarVenta,
-  RegistrarServicio,
-  ReclamarGarantia,
-  EliminarMoto,
-  ConfigurarProgramaFidelidad,
-  RegistrarMetadataFidelidad,
   ActualizarMetadataFidelidad,
   ActualizarPuntosFidelidad,
-  VincularWalletCliente,
-  DesvincularWalletCliente,
-  OtorgarPuntos,
-  InicializarCatalogoServicios,
   ActualizarServicioCatalogo,
   AgregarServicioCatalogo,
   CanjearServicio,
+  ConfigurarGarantia,
+  ConfigurarProgramaFidelidad,
+  DesvincularWalletCliente,
+  EliminarMoto,
+  InicializarCatalogoServicios,
+  OtorgarPuntos,
+  ReclamarGarantia,
+  RegistrarAsociacionCliente,
+  RegistrarCliente,
+  RegistrarConcesionario,
+  RegistrarMetadataFidelidad,
+  RegistrarMoto,
+  RegistrarServicio,
+  RegistrarVenta,
+  VincularWalletCliente,
 }
 
 export function identifyRegistroInstruction(
   instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array
 ): RegistroInstruction {
   const data = "data" in instruction ? instruction.data : instruction;
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([244, 129, 75, 238, 76, 84, 186, 26])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarConcesionario;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([229, 227, 209, 154, 199, 201, 132, 117])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.ConfigurarGarantia;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([47, 161, 151, 172, 213, 74, 181, 35])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarMoto;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([122, 62, 186, 70, 134, 117, 239, 10])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarCliente;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([201, 142, 53, 38, 249, 185, 8, 54])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarAsociacionCliente;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([47, 95, 122, 187, 82, 62, 119, 131])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarVenta;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([123, 223, 191, 63, 141, 152, 229, 137])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarServicio;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([192, 91, 31, 228, 152, 222, 2, 50])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.ReclamarGarantia;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([44, 126, 49, 9, 14, 2, 14, 191])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.EliminarMoto;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([18, 246, 215, 115, 127, 161, 17, 155])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.ConfigurarProgramaFidelidad;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([43, 214, 27, 109, 6, 57, 152, 221])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.RegistrarMetadataFidelidad;
-  }
   if (
     containsBytes(
       data,
@@ -559,50 +456,6 @@ export function identifyRegistroInstruction(
     )
   ) {
     return RegistroInstruction.ActualizarPuntosFidelidad;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([35, 24, 114, 22, 51, 250, 203, 135])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.VincularWalletCliente;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([96, 150, 233, 197, 11, 254, 142, 227])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.DesvincularWalletCliente;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([8, 64, 55, 96, 170, 77, 42, 106])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.OtorgarPuntos;
-  }
-  if (
-    containsBytes(
-      data,
-      fixEncoderSize(getBytesEncoder(), 8).encode(
-        new Uint8Array([233, 103, 3, 77, 47, 108, 174, 102])
-      ),
-      0
-    )
-  ) {
-    return RegistroInstruction.InicializarCatalogoServicios;
   }
   if (
     containsBytes(
@@ -637,6 +490,171 @@ export function identifyRegistroInstruction(
   ) {
     return RegistroInstruction.CanjearServicio;
   }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([229, 227, 209, 154, 199, 201, 132, 117])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.ConfigurarGarantia;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([18, 246, 215, 115, 127, 161, 17, 155])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.ConfigurarProgramaFidelidad;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([96, 150, 233, 197, 11, 254, 142, 227])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.DesvincularWalletCliente;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([44, 126, 49, 9, 14, 2, 14, 191])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.EliminarMoto;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([233, 103, 3, 77, 47, 108, 174, 102])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.InicializarCatalogoServicios;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([8, 64, 55, 96, 170, 77, 42, 106])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.OtorgarPuntos;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([192, 91, 31, 228, 152, 222, 2, 50])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.ReclamarGarantia;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([201, 142, 53, 38, 249, 185, 8, 54])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarAsociacionCliente;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([122, 62, 186, 70, 134, 117, 239, 10])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarCliente;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([244, 129, 75, 238, 76, 84, 186, 26])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarConcesionario;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([43, 214, 27, 109, 6, 57, 152, 221])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarMetadataFidelidad;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([47, 161, 151, 172, 213, 74, 181, 35])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarMoto;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([123, 223, 191, 63, 141, 152, 229, 137])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarServicio;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([47, 95, 122, 187, 82, 62, 119, 131])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.RegistrarVenta;
+  }
+  if (
+    containsBytes(
+      data,
+      fixEncoderSize(getBytesEncoder(), 8).encode(
+        new Uint8Array([35, 24, 114, 22, 51, 250, 203, 135])
+      ),
+      0
+    )
+  ) {
+    return RegistroInstruction.VincularWalletCliente;
+  }
   throw new SolanaError(
     SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
     { instructionData: data, programName: "registro" }
@@ -647,56 +665,11 @@ export type ParsedRegistroInstruction<
   TProgram extends string = "64dHKqRTBciEidqLJqCvTWEGWkR1QqyYDZgomMt9AWCj",
 > =
   | ({
-      instructionType: RegistroInstruction.RegistrarConcesionario;
-    } & ParsedRegistrarConcesionarioInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.ConfigurarGarantia;
-    } & ParsedConfigurarGarantiaInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarMoto;
-    } & ParsedRegistrarMotoInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarCliente;
-    } & ParsedRegistrarClienteInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarAsociacionCliente;
-    } & ParsedRegistrarAsociacionClienteInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarVenta;
-    } & ParsedRegistrarVentaInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarServicio;
-    } & ParsedRegistrarServicioInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.ReclamarGarantia;
-    } & ParsedReclamarGarantiaInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.EliminarMoto;
-    } & ParsedEliminarMotoInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.ConfigurarProgramaFidelidad;
-    } & ParsedConfigurarProgramaFidelidadInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.RegistrarMetadataFidelidad;
-    } & ParsedRegistrarMetadataFidelidadInstruction<TProgram>)
-  | ({
       instructionType: RegistroInstruction.ActualizarMetadataFidelidad;
     } & ParsedActualizarMetadataFidelidadInstruction<TProgram>)
   | ({
       instructionType: RegistroInstruction.ActualizarPuntosFidelidad;
     } & ParsedActualizarPuntosFidelidadInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.VincularWalletCliente;
-    } & ParsedVincularWalletClienteInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.DesvincularWalletCliente;
-    } & ParsedDesvincularWalletClienteInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.OtorgarPuntos;
-    } & ParsedOtorgarPuntosInstruction<TProgram>)
-  | ({
-      instructionType: RegistroInstruction.InicializarCatalogoServicios;
-    } & ParsedInicializarCatalogoServiciosInstruction<TProgram>)
   | ({
       instructionType: RegistroInstruction.ActualizarServicioCatalogo;
     } & ParsedActualizarServicioCatalogoInstruction<TProgram>)
@@ -705,90 +678,58 @@ export type ParsedRegistroInstruction<
     } & ParsedAgregarServicioCatalogoInstruction<TProgram>)
   | ({
       instructionType: RegistroInstruction.CanjearServicio;
-    } & ParsedCanjearServicioInstruction<TProgram>);
+    } & ParsedCanjearServicioInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.ConfigurarGarantia;
+    } & ParsedConfigurarGarantiaInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.ConfigurarProgramaFidelidad;
+    } & ParsedConfigurarProgramaFidelidadInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.DesvincularWalletCliente;
+    } & ParsedDesvincularWalletClienteInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.EliminarMoto;
+    } & ParsedEliminarMotoInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.InicializarCatalogoServicios;
+    } & ParsedInicializarCatalogoServiciosInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.OtorgarPuntos;
+    } & ParsedOtorgarPuntosInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.ReclamarGarantia;
+    } & ParsedReclamarGarantiaInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarAsociacionCliente;
+    } & ParsedRegistrarAsociacionClienteInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarCliente;
+    } & ParsedRegistrarClienteInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarConcesionario;
+    } & ParsedRegistrarConcesionarioInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarMetadataFidelidad;
+    } & ParsedRegistrarMetadataFidelidadInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarMoto;
+    } & ParsedRegistrarMotoInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarServicio;
+    } & ParsedRegistrarServicioInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.RegistrarVenta;
+    } & ParsedRegistrarVentaInstruction<TProgram>)
+  | ({
+      instructionType: RegistroInstruction.VincularWalletCliente;
+    } & ParsedVincularWalletClienteInstruction<TProgram>);
 
 export function parseRegistroInstruction<TProgram extends string>(
   instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>
 ): ParsedRegistroInstruction<TProgram> {
   const instructionType = identifyRegistroInstruction(instruction);
   switch (instructionType) {
-    case RegistroInstruction.RegistrarConcesionario: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarConcesionario,
-        ...parseRegistrarConcesionarioInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.ConfigurarGarantia: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.ConfigurarGarantia,
-        ...parseConfigurarGarantiaInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarMoto: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarMoto,
-        ...parseRegistrarMotoInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarCliente: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarCliente,
-        ...parseRegistrarClienteInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarAsociacionCliente: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarAsociacionCliente,
-        ...parseRegistrarAsociacionClienteInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarVenta: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarVenta,
-        ...parseRegistrarVentaInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarServicio: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarServicio,
-        ...parseRegistrarServicioInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.ReclamarGarantia: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.ReclamarGarantia,
-        ...parseReclamarGarantiaInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.EliminarMoto: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.EliminarMoto,
-        ...parseEliminarMotoInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.ConfigurarProgramaFidelidad: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.ConfigurarProgramaFidelidad,
-        ...parseConfigurarProgramaFidelidadInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.RegistrarMetadataFidelidad: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.RegistrarMetadataFidelidad,
-        ...parseRegistrarMetadataFidelidadInstruction(instruction),
-      };
-    }
     case RegistroInstruction.ActualizarMetadataFidelidad: {
       assertIsInstructionWithAccounts(instruction);
       return {
@@ -801,34 +742,6 @@ export function parseRegistroInstruction<TProgram extends string>(
       return {
         instructionType: RegistroInstruction.ActualizarPuntosFidelidad,
         ...parseActualizarPuntosFidelidadInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.VincularWalletCliente: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.VincularWalletCliente,
-        ...parseVincularWalletClienteInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.DesvincularWalletCliente: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.DesvincularWalletCliente,
-        ...parseDesvincularWalletClienteInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.OtorgarPuntos: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.OtorgarPuntos,
-        ...parseOtorgarPuntosInstruction(instruction),
-      };
-    }
-    case RegistroInstruction.InicializarCatalogoServicios: {
-      assertIsInstructionWithAccounts(instruction);
-      return {
-        instructionType: RegistroInstruction.InicializarCatalogoServicios,
-        ...parseInicializarCatalogoServiciosInstruction(instruction),
       };
     }
     case RegistroInstruction.ActualizarServicioCatalogo: {
@@ -852,6 +765,111 @@ export function parseRegistroInstruction<TProgram extends string>(
         ...parseCanjearServicioInstruction(instruction),
       };
     }
+    case RegistroInstruction.ConfigurarGarantia: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.ConfigurarGarantia,
+        ...parseConfigurarGarantiaInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.ConfigurarProgramaFidelidad: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.ConfigurarProgramaFidelidad,
+        ...parseConfigurarProgramaFidelidadInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.DesvincularWalletCliente: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.DesvincularWalletCliente,
+        ...parseDesvincularWalletClienteInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.EliminarMoto: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.EliminarMoto,
+        ...parseEliminarMotoInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.InicializarCatalogoServicios: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.InicializarCatalogoServicios,
+        ...parseInicializarCatalogoServiciosInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.OtorgarPuntos: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.OtorgarPuntos,
+        ...parseOtorgarPuntosInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.ReclamarGarantia: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.ReclamarGarantia,
+        ...parseReclamarGarantiaInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarAsociacionCliente: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarAsociacionCliente,
+        ...parseRegistrarAsociacionClienteInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarCliente: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarCliente,
+        ...parseRegistrarClienteInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarConcesionario: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarConcesionario,
+        ...parseRegistrarConcesionarioInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarMetadataFidelidad: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarMetadataFidelidad,
+        ...parseRegistrarMetadataFidelidadInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarMoto: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarMoto,
+        ...parseRegistrarMotoInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarServicio: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarServicio,
+        ...parseRegistrarServicioInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.RegistrarVenta: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.RegistrarVenta,
+        ...parseRegistrarVentaInstruction(instruction),
+      };
+    }
+    case RegistroInstruction.VincularWalletCliente: {
+      assertIsInstructionWithAccounts(instruction);
+      return {
+        instructionType: RegistroInstruction.VincularWalletCliente,
+        ...parseVincularWalletClienteInstruction(instruction),
+      };
+    }
     default:
       throw new SolanaError(
         SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
@@ -863,18 +881,25 @@ export function parseRegistroInstruction<TProgram extends string>(
 export type RegistroPlugin = {
   accounts: RegistroPluginAccounts;
   instructions: RegistroPluginInstructions;
+  pdas: RegistroPluginPdas;
   identifyAccount: typeof identifyRegistroAccount;
   identifyInstruction: typeof identifyRegistroInstruction;
   parseInstruction: typeof parseRegistroInstruction;
 };
 
 export type RegistroPluginAccounts = {
-  programaFidelidad: ReturnType<typeof getProgramaFidelidadCodec> &
-    SelfFetchFunctions<ProgramaFidelidadArgs, ProgramaFidelidad>;
-  metadataFidelidad: ReturnType<typeof getMetadataFidelidadCodec> &
-    SelfFetchFunctions<MetadataFidelidadArgs, MetadataFidelidad>;
-  walletCliente: ReturnType<typeof getWalletClienteCodec> &
-    SelfFetchFunctions<WalletClienteArgs, WalletCliente>;
+  asociacionCliente: ReturnType<typeof getAsociacionClienteCodec> &
+    SelfFetchFunctions<AsociacionClienteArgs, AsociacionCliente>;
+  canjeServicio: ReturnType<typeof getCanjeServicioCodec> &
+    SelfFetchFunctions<CanjeServicioArgs, CanjeServicio>;
+  catalogoServicios: ReturnType<typeof getCatalogoServiciosCodec> &
+    SelfFetchFunctions<CatalogoServiciosArgs, CatalogoServicios>;
+  cliente: ReturnType<typeof getClienteCodec> &
+    SelfFetchFunctions<ClienteArgs, Cliente>;
+  concesionario: ReturnType<typeof getConcesionarioCodec> &
+    SelfFetchFunctions<ConcesionarioArgs, Concesionario>;
+  garantia: ReturnType<typeof getGarantiaCodec> &
+    SelfFetchFunctions<GarantiaArgs, Garantia>;
   indiceWalletConcesionario: ReturnType<
     typeof getIndiceWalletConcesionarioCodec
   > &
@@ -882,133 +907,147 @@ export type RegistroPluginAccounts = {
       IndiceWalletConcesionarioArgs,
       IndiceWalletConcesionario
     >;
-  puntosVenta: ReturnType<typeof getPuntosVentaCodec> &
-    SelfFetchFunctions<PuntosVentaArgs, PuntosVenta>;
-  catalogoServicios: ReturnType<typeof getCatalogoServiciosCodec> &
-    SelfFetchFunctions<CatalogoServiciosArgs, CatalogoServicios>;
-  canjeServicio: ReturnType<typeof getCanjeServicioCodec> &
-    SelfFetchFunctions<CanjeServicioArgs, CanjeServicio>;
-  registroGlobal: ReturnType<typeof getRegistroGlobalCodec> &
-    SelfFetchFunctions<RegistroGlobalArgs, RegistroGlobal>;
-  concesionario: ReturnType<typeof getConcesionarioCodec> &
-    SelfFetchFunctions<ConcesionarioArgs, Concesionario>;
-  moto: ReturnType<typeof getMotoCodec> & SelfFetchFunctions<MotoArgs, Moto>;
   kilometrajeMoto: ReturnType<typeof getKilometrajeMotoCodec> &
     SelfFetchFunctions<KilometrajeMotoArgs, KilometrajeMoto>;
-  garantia: ReturnType<typeof getGarantiaCodec> &
-    SelfFetchFunctions<GarantiaArgs, Garantia>;
-  cliente: ReturnType<typeof getClienteCodec> &
-    SelfFetchFunctions<ClienteArgs, Cliente>;
-  asociacionCliente: ReturnType<typeof getAsociacionClienteCodec> &
-    SelfFetchFunctions<AsociacionClienteArgs, AsociacionCliente>;
-  venta: ReturnType<typeof getVentaCodec> &
-    SelfFetchFunctions<VentaArgs, Venta>;
-  servicio: ReturnType<typeof getServicioCodec> &
-    SelfFetchFunctions<ServicioArgs, Servicio>;
+  metadataFidelidad: ReturnType<typeof getMetadataFidelidadCodec> &
+    SelfFetchFunctions<MetadataFidelidadArgs, MetadataFidelidad>;
+  moto: ReturnType<typeof getMotoCodec> & SelfFetchFunctions<MotoArgs, Moto>;
+  programaFidelidad: ReturnType<typeof getProgramaFidelidadCodec> &
+    SelfFetchFunctions<ProgramaFidelidadArgs, ProgramaFidelidad>;
+  puntosVenta: ReturnType<typeof getPuntosVentaCodec> &
+    SelfFetchFunctions<PuntosVentaArgs, PuntosVenta>;
   reclamacion: ReturnType<typeof getReclamacionCodec> &
     SelfFetchFunctions<ReclamacionArgs, Reclamacion>;
+  registroGlobal: ReturnType<typeof getRegistroGlobalCodec> &
+    SelfFetchFunctions<RegistroGlobalArgs, RegistroGlobal>;
+  servicio: ReturnType<typeof getServicioCodec> &
+    SelfFetchFunctions<ServicioArgs, Servicio>;
+  venta: ReturnType<typeof getVentaCodec> &
+    SelfFetchFunctions<VentaArgs, Venta>;
+  walletCliente: ReturnType<typeof getWalletClienteCodec> &
+    SelfFetchFunctions<WalletClienteArgs, WalletCliente>;
 };
 
 export type RegistroPluginInstructions = {
-  registrarConcesionario: (
-    input: RegistrarConcesionarioInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarConcesionarioInstruction> &
-    SelfPlanAndSendFunctions;
-  configurarGarantia: (
-    input: ConfigurarGarantiaInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getConfigurarGarantiaInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarMoto: (
-    input: RegistrarMotoInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarMotoInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarCliente: (
-    input: RegistrarClienteInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarClienteInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarAsociacionCliente: (
-    input: RegistrarAsociacionClienteInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarAsociacionClienteInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarVenta: (
-    input: RegistrarVentaInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarVentaInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarServicio: (
-    input: RegistrarServicioInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarServicioInstruction> &
-    SelfPlanAndSendFunctions;
-  reclamarGarantia: (
-    input: ReclamarGarantiaInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getReclamarGarantiaInstruction> &
-    SelfPlanAndSendFunctions;
-  eliminarMoto: (
-    input: EliminarMotoInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getEliminarMotoInstruction> & SelfPlanAndSendFunctions;
-  configurarProgramaFidelidad: (
-    input: ConfigurarProgramaFidelidadInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getConfigurarProgramaFidelidadInstruction> &
-    SelfPlanAndSendFunctions;
-  registrarMetadataFidelidad: (
-    input: RegistrarMetadataFidelidadInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getRegistrarMetadataFidelidadInstruction> &
-    SelfPlanAndSendFunctions;
   actualizarMetadataFidelidad: (
-    input: ActualizarMetadataFidelidadInput,
+    input: ActualizarMetadataFidelidadAsyncInput,
     config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getActualizarMetadataFidelidadInstruction> &
+  ) => ReturnType<typeof getActualizarMetadataFidelidadInstructionAsync> &
     SelfPlanAndSendFunctions;
   actualizarPuntosFidelidad: (
-    input: ActualizarPuntosFidelidadInput,
+    input: ActualizarPuntosFidelidadAsyncInput,
     config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getActualizarPuntosFidelidadInstruction> &
-    SelfPlanAndSendFunctions;
-  vincularWalletCliente: (
-    input: VincularWalletClienteInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getVincularWalletClienteInstruction> &
-    SelfPlanAndSendFunctions;
-  desvincularWalletCliente: (
-    input: DesvincularWalletClienteInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getDesvincularWalletClienteInstruction> &
-    SelfPlanAndSendFunctions;
-  otorgarPuntos: (
-    input: OtorgarPuntosInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getOtorgarPuntosInstruction> &
-    SelfPlanAndSendFunctions;
-  inicializarCatalogoServicios: (
-    input: InicializarCatalogoServiciosInput,
-    config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getInicializarCatalogoServiciosInstruction> &
+  ) => ReturnType<typeof getActualizarPuntosFidelidadInstructionAsync> &
     SelfPlanAndSendFunctions;
   actualizarServicioCatalogo: (
-    input: ActualizarServicioCatalogoInput,
+    input: ActualizarServicioCatalogoAsyncInput,
     config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getActualizarServicioCatalogoInstruction> &
+  ) => ReturnType<typeof getActualizarServicioCatalogoInstructionAsync> &
     SelfPlanAndSendFunctions;
   agregarServicioCatalogo: (
-    input: AgregarServicioCatalogoInput,
+    input: AgregarServicioCatalogoAsyncInput,
     config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getAgregarServicioCatalogoInstruction> &
+  ) => ReturnType<typeof getAgregarServicioCatalogoInstructionAsync> &
     SelfPlanAndSendFunctions;
   canjearServicio: (
-    input: CanjearServicioInput,
+    input: CanjearServicioAsyncInput,
     config?: { programAddress?: Address | HasAddress }
-  ) => ReturnType<typeof getCanjearServicioInstruction> &
+  ) => ReturnType<typeof getCanjearServicioInstructionAsync> &
     SelfPlanAndSendFunctions;
+  configurarGarantia: (
+    input: ConfigurarGarantiaAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getConfigurarGarantiaInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  configurarProgramaFidelidad: (
+    input: ConfigurarProgramaFidelidadAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getConfigurarProgramaFidelidadInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  desvincularWalletCliente: (
+    input: DesvincularWalletClienteAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getDesvincularWalletClienteInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  eliminarMoto: (
+    input: EliminarMotoAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getEliminarMotoInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  inicializarCatalogoServicios: (
+    input: InicializarCatalogoServiciosAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getInicializarCatalogoServiciosInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  otorgarPuntos: (
+    input: OtorgarPuntosAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getOtorgarPuntosInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  reclamarGarantia: (
+    input: ReclamarGarantiaAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getReclamarGarantiaInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarAsociacionCliente: (
+    input: RegistrarAsociacionClienteAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarAsociacionClienteInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarCliente: (
+    input: RegistrarClienteAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarClienteInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarConcesionario: (
+    input: RegistrarConcesionarioAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarConcesionarioInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarMetadataFidelidad: (
+    input: RegistrarMetadataFidelidadAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarMetadataFidelidadInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarMoto: (
+    input: RegistrarMotoAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarMotoInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarServicio: (
+    input: RegistrarServicioAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarServicioInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  registrarVenta: (
+    input: RegistrarVentaAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getRegistrarVentaInstructionAsync> &
+    SelfPlanAndSendFunctions;
+  vincularWalletCliente: (
+    input: VincularWalletClienteAsyncInput,
+    config?: { programAddress?: Address | HasAddress }
+  ) => ReturnType<typeof getVincularWalletClienteInstructionAsync> &
+    SelfPlanAndSendFunctions;
+};
+
+export type RegistroPluginPdas = {
+  programaFidelidad: typeof findProgramaFidelidadPda;
+  metadataFidelidad: typeof findMetadataFidelidadPda;
+  autoridadFidelidad: typeof findAutoridadFidelidadPda;
+  catalogoServicios: typeof findCatalogoServiciosPda;
+  walletCliente: typeof findWalletClientePda;
+  kilometrajeMoto: typeof findKilometrajeMotoPda;
+  canjeServicio: typeof findCanjeServicioPda;
+  concesionario: typeof findConcesionarioPda;
+  moto: typeof findMotoPda;
+  garantia: typeof findGarantiaPda;
+  puntosVenta: typeof findPuntosVentaPda;
+  asociacionCliente: typeof findAsociacionClientePda;
+  cliente: typeof findClientePda;
+  registroGlobal: typeof findRegistroGlobalPda;
+  venta: typeof findVentaPda;
+  indiceWalletConcesionario: typeof findIndiceWalletConcesionarioPda;
 };
 
 export type RegistroPluginRequirements = ClientWithRpc<
@@ -1026,138 +1065,50 @@ export function registroProgram(
     return extendClient(client, {
       registro: <RegistroPlugin>{
         accounts: {
-          programaFidelidad: addSelfFetchFunctions(
+          asociacionCliente: addSelfFetchFunctions(
             client,
-            getProgramaFidelidadCodec()
+            getAsociacionClienteCodec()
+          ),
+          canjeServicio: addSelfFetchFunctions(client, getCanjeServicioCodec()),
+          catalogoServicios: addSelfFetchFunctions(
+            client,
+            getCatalogoServiciosCodec()
+          ),
+          cliente: addSelfFetchFunctions(client, getClienteCodec()),
+          concesionario: addSelfFetchFunctions(client, getConcesionarioCodec()),
+          garantia: addSelfFetchFunctions(client, getGarantiaCodec()),
+          indiceWalletConcesionario: addSelfFetchFunctions(
+            client,
+            getIndiceWalletConcesionarioCodec()
+          ),
+          kilometrajeMoto: addSelfFetchFunctions(
+            client,
+            getKilometrajeMotoCodec()
           ),
           metadataFidelidad: addSelfFetchFunctions(
             client,
             getMetadataFidelidadCodec()
           ),
-          walletCliente: addSelfFetchFunctions(client, getWalletClienteCodec()),
-          indiceWalletConcesionario: addSelfFetchFunctions(
+          moto: addSelfFetchFunctions(client, getMotoCodec()),
+          programaFidelidad: addSelfFetchFunctions(
             client,
-            getIndiceWalletConcesionarioCodec()
+            getProgramaFidelidadCodec()
           ),
           puntosVenta: addSelfFetchFunctions(client, getPuntosVentaCodec()),
-          catalogoServicios: addSelfFetchFunctions(
-            client,
-            getCatalogoServiciosCodec()
-          ),
-          canjeServicio: addSelfFetchFunctions(client, getCanjeServicioCodec()),
+          reclamacion: addSelfFetchFunctions(client, getReclamacionCodec()),
           registroGlobal: addSelfFetchFunctions(
             client,
             getRegistroGlobalCodec()
           ),
-          concesionario: addSelfFetchFunctions(client, getConcesionarioCodec()),
-          moto: addSelfFetchFunctions(client, getMotoCodec()),
-          kilometrajeMoto: addSelfFetchFunctions(
-            client,
-            getKilometrajeMotoCodec()
-          ),
-          garantia: addSelfFetchFunctions(client, getGarantiaCodec()),
-          cliente: addSelfFetchFunctions(client, getClienteCodec()),
-          asociacionCliente: addSelfFetchFunctions(
-            client,
-            getAsociacionClienteCodec()
-          ),
-          venta: addSelfFetchFunctions(client, getVentaCodec()),
           servicio: addSelfFetchFunctions(client, getServicioCodec()),
-          reclamacion: addSelfFetchFunctions(client, getReclamacionCodec()),
+          venta: addSelfFetchFunctions(client, getVentaCodec()),
+          walletCliente: addSelfFetchFunctions(client, getWalletClienteCodec()),
         },
         instructions: {
-          registrarConcesionario: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarConcesionarioInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          configurarGarantia: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getConfigurarGarantiaInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarMoto: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarMotoInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarCliente: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarClienteInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarAsociacionCliente: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarAsociacionClienteInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarVenta: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarVentaInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarServicio: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarServicioInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          reclamarGarantia: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getReclamarGarantiaInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          eliminarMoto: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getEliminarMotoInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          configurarProgramaFidelidad: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getConfigurarProgramaFidelidadInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          registrarMetadataFidelidad: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getRegistrarMetadataFidelidadInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
           actualizarMetadataFidelidad: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
-              getActualizarMetadataFidelidadInstruction(input, {
+              getActualizarMetadataFidelidadInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               })
@@ -1165,39 +1116,7 @@ export function registroProgram(
           actualizarPuntosFidelidad: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
-              getActualizarPuntosFidelidadInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          vincularWalletCliente: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getVincularWalletClienteInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          desvincularWalletCliente: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getDesvincularWalletClienteInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          otorgarPuntos: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getOtorgarPuntosInstruction(input, {
-                programAddress:
-                  instructionConfig?.programAddress ?? config.programAddress,
-              })
-            ),
-          inicializarCatalogoServicios: (input, instructionConfig) =>
-            addSelfPlanAndSendFunctions(
-              client,
-              getInicializarCatalogoServiciosInstruction(input, {
+              getActualizarPuntosFidelidadInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               })
@@ -1205,7 +1124,7 @@ export function registroProgram(
           actualizarServicioCatalogo: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
-              getActualizarServicioCatalogoInstruction(input, {
+              getActualizarServicioCatalogoInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               })
@@ -1213,7 +1132,7 @@ export function registroProgram(
           agregarServicioCatalogo: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
-              getAgregarServicioCatalogoInstruction(input, {
+              getAgregarServicioCatalogoInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               })
@@ -1221,11 +1140,213 @@ export function registroProgram(
           canjearServicio: (input, instructionConfig) =>
             addSelfPlanAndSendFunctions(
               client,
-              getCanjearServicioInstruction(input, {
+              getCanjearServicioInstructionAsync(input, {
                 programAddress:
                   instructionConfig?.programAddress ?? config.programAddress,
               })
             ),
+          configurarGarantia: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getConfigurarGarantiaInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          configurarProgramaFidelidad: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getConfigurarProgramaFidelidadInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          desvincularWalletCliente: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getDesvincularWalletClienteInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          eliminarMoto: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getEliminarMotoInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          inicializarCatalogoServicios: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getInicializarCatalogoServiciosInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          otorgarPuntos: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getOtorgarPuntosInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          reclamarGarantia: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getReclamarGarantiaInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarAsociacionCliente: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarAsociacionClienteInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarCliente: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarClienteInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarConcesionario: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarConcesionarioInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarMetadataFidelidad: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarMetadataFidelidadInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarMoto: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarMotoInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarServicio: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarServicioInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          registrarVenta: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getRegistrarVentaInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+          vincularWalletCliente: (input, instructionConfig) =>
+            addSelfPlanAndSendFunctions(
+              client,
+              getVincularWalletClienteInstructionAsync(input, {
+                programAddress:
+                  instructionConfig?.programAddress ?? config.programAddress,
+              })
+            ),
+        },
+        pdas: {
+          programaFidelidad: (seeds, pdaConfig) =>
+            findProgramaFidelidadPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          metadataFidelidad: (seeds, pdaConfig) =>
+            findMetadataFidelidadPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          autoridadFidelidad: (seeds, pdaConfig) =>
+            findAutoridadFidelidadPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          catalogoServicios: (seeds, pdaConfig) =>
+            findCatalogoServiciosPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          walletCliente: (seeds, pdaConfig) =>
+            findWalletClientePda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          kilometrajeMoto: (seeds, pdaConfig) =>
+            findKilometrajeMotoPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          canjeServicio: (seeds, pdaConfig) =>
+            findCanjeServicioPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          concesionario: (seeds, pdaConfig) =>
+            findConcesionarioPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          moto: (seeds, pdaConfig) =>
+            findMotoPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          garantia: (seeds, pdaConfig) =>
+            findGarantiaPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          puntosVenta: (seeds, pdaConfig) =>
+            findPuntosVentaPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          asociacionCliente: (seeds, pdaConfig) =>
+            findAsociacionClientePda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          cliente: (seeds, pdaConfig) =>
+            findClientePda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          registroGlobal: (pdaConfig) =>
+            findRegistroGlobalPda({
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          venta: (seeds, pdaConfig) =>
+            findVentaPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
+          indiceWalletConcesionario: (seeds, pdaConfig) =>
+            findIndiceWalletConcesionarioPda(seeds, {
+              programAddress:
+                pdaConfig?.programAddress ?? config.programAddress,
+            }),
         },
         identifyAccount: identifyRegistroAccount,
         identifyInstruction: identifyRegistroInstruction,

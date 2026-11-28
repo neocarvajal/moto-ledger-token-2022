@@ -39,12 +39,19 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findAsociacionClientePda,
+  findClientePda,
+  findConcesionarioPda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const REGISTRAR_CLIENTE_DISCRIMINATOR: ReadonlyUint8Array =
@@ -140,6 +147,200 @@ export function getRegistrarClienteInstructionDataCodec(): Codec<
     getRegistrarClienteInstructionDataEncoder(),
     getRegistrarClienteInstructionDataDecoder()
   );
+}
+
+export type RegistrarClienteAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput = InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario?: TAccountConcesionario;
+  cliente?: TAccountCliente;
+  asociacionCliente?: TAccountAsociacionCliente;
+  systemProgram?: TAccountSystemProgram;
+  nombreConcesionario: RegistrarClienteInstructionDataArgs["nombreConcesionario"];
+  cedulaCliente: RegistrarClienteInstructionDataArgs["cedulaCliente"];
+  nombreCliente: RegistrarClienteInstructionDataArgs["nombreCliente"];
+};
+
+export async function getRegistrarClienteInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: RegistrarClienteAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCliente,
+    TAccountAsociacionCliente,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  RegistrarClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    cliente: {
+      value: input.cliente ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    asociacionCliente: {
+      value: input.asociacionCliente ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.concesionario.value) {
+    accounts.concesionario.value = await findConcesionarioPda(
+      {
+        nombreConcesionario: getNonNullResolvedInstructionInput(
+          "nombreConcesionario",
+          args.nombreConcesionario
+        ),
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.cliente.value) {
+    accounts.cliente.value = await findClientePda(
+      {
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+        cedulaCliente: getNonNullResolvedInstructionInput(
+          "cedulaCliente",
+          args.cedulaCliente
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.asociacionCliente.value) {
+    accounts.asociacionCliente.value = await findAsociacionClientePda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("cliente", accounts.cliente),
+      getAccountMeta("asociacionCliente", accounts.asociacionCliente),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getRegistrarClienteInstructionDataEncoder().encode(
+      args as RegistrarClienteInstructionDataArgs
+    ),
+    programAddress,
+  } as RegistrarClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type RegistrarClienteInput<

@@ -33,12 +33,14 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findWalletClientePda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const DESVINCULAR_WALLET_CLIENTE_DISCRIMINATOR: ReadonlyUint8Array =
@@ -113,6 +115,157 @@ export function getDesvincularWalletClienteInstructionDataCodec(): FixedSizeCode
     getDesvincularWalletClienteInstructionDataEncoder(),
     getDesvincularWalletClienteInstructionDataDecoder()
   );
+}
+
+export type DesvincularWalletClienteAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput = InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountIndiceWalletConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  cliente: TAccountCliente;
+  walletCliente?: TAccountWalletCliente;
+  indiceWalletConcesionario: TAccountIndiceWalletConcesionario;
+};
+
+export async function getDesvincularWalletClienteInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput,
+  TAccountIndiceWalletConcesionario extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: DesvincularWalletClienteAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCliente,
+    TAccountWalletCliente,
+    TAccountIndiceWalletConcesionario
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  DesvincularWalletClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountIndiceWalletConcesionario,
+      InstructionAccountInputAddress<TAccountIndiceWalletConcesionario>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    cliente: {
+      value: input.cliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    walletCliente: {
+      value: input.walletCliente ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    indiceWalletConcesionario: {
+      value: input.indiceWalletConcesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Resolve default values.
+  if (!accounts.walletCliente.value) {
+    accounts.walletCliente.value = await findWalletClientePda(
+      {
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("cliente", accounts.cliente),
+      getAccountMeta("walletCliente", accounts.walletCliente),
+      getAccountMeta(
+        "indiceWalletConcesionario",
+        accounts.indiceWalletConcesionario
+      ),
+    ],
+    data: getDesvincularWalletClienteInstructionDataEncoder().encode({}),
+    programAddress,
+  } as DesvincularWalletClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountIndiceWalletConcesionario,
+      InstructionAccountInputAddress<TAccountIndiceWalletConcesionario>
+    >
+  >);
 }
 
 export type DesvincularWalletClienteInput<

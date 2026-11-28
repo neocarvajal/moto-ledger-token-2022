@@ -41,12 +41,20 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findConcesionarioPda,
+  findGarantiaPda,
+  findKilometrajeMotoPda,
+  findMotoPda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const RECLAMAR_GARANTIA_DISCRIMINATOR: ReadonlyUint8Array =
@@ -151,6 +159,232 @@ export function getReclamarGarantiaInstructionDataCodec(): Codec<
     getReclamarGarantiaInstructionDataEncoder(),
     getReclamarGarantiaInstructionDataDecoder()
   );
+}
+
+export type ReclamarGarantiaAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput = InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput = InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountReclamacion extends InstructionAccountInput = InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario?: TAccountConcesionario;
+  moto?: TAccountMoto;
+  garantia?: TAccountGarantia;
+  kilometrajeMoto?: TAccountKilometrajeMoto;
+  reclamacion: TAccountReclamacion;
+  systemProgram?: TAccountSystemProgram;
+  nombreConcesionario: ReclamarGarantiaInstructionDataArgs["nombreConcesionario"];
+  serial: ReclamarGarantiaInstructionDataArgs["serial"];
+  kilometraje: ReclamarGarantiaInstructionDataArgs["kilometraje"];
+  descripcion: ReclamarGarantiaInstructionDataArgs["descripcion"];
+};
+
+export async function getReclamarGarantiaInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput,
+  TAccountReclamacion extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: ReclamarGarantiaAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountMoto,
+    TAccountGarantia,
+    TAccountKilometrajeMoto,
+    TAccountReclamacion,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  ReclamarGarantiaInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountReclamacion,
+      InstructionAccountInputAddress<TAccountReclamacion>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    moto: { value: input.moto ?? null, isSigner: false, isWritable: true },
+    garantia: {
+      value: input.garantia ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    kilometrajeMoto: {
+      value: input.kilometrajeMoto ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    reclamacion: {
+      value: input.reclamacion ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.concesionario.value) {
+    accounts.concesionario.value = await findConcesionarioPda(
+      {
+        nombreConcesionario: getNonNullResolvedInstructionInput(
+          "nombreConcesionario",
+          args.nombreConcesionario
+        ),
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.moto.value) {
+    accounts.moto.value = await findMotoPda(
+      {
+        serial: getNonNullResolvedInstructionInput("serial", args.serial),
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.garantia.value) {
+    accounts.garantia.value = await findGarantiaPda(
+      { serial: getNonNullResolvedInstructionInput("serial", args.serial) },
+      { programAddress }
+    );
+  }
+  if (!accounts.kilometrajeMoto.value) {
+    accounts.kilometrajeMoto.value = await findKilometrajeMotoPda(
+      {
+        moto: getAddressFromResolvedInstructionAccount(
+          "moto",
+          accounts.moto.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("moto", accounts.moto),
+      getAccountMeta("garantia", accounts.garantia),
+      getAccountMeta("kilometrajeMoto", accounts.kilometrajeMoto),
+      getAccountMeta("reclamacion", accounts.reclamacion),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getReclamarGarantiaInstructionDataEncoder().encode(
+      args as ReclamarGarantiaInstructionDataArgs
+    ),
+    programAddress,
+  } as ReclamarGarantiaInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountReclamacion,
+      InstructionAccountInputAddress<TAccountReclamacion>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type ReclamarGarantiaInput<

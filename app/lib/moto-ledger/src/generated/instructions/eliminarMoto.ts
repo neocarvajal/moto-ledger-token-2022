@@ -39,12 +39,20 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findConcesionarioPda,
+  findGarantiaPda,
+  findKilometrajeMotoPda,
+  findMotoPda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const ELIMINAR_MOTO_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -140,6 +148,213 @@ export function getEliminarMotoInstructionDataCodec(): Codec<
   );
 }
 
+export type EliminarMotoAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput = InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput = InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario?: TAccountConcesionario;
+  moto?: TAccountMoto;
+  /** The handler validates its owner and closes it manually when program-owned. */
+  kilometrajeMoto?: TAccountKilometrajeMoto;
+  garantia?: TAccountGarantia;
+  systemProgram?: TAccountSystemProgram;
+  nombreConcesionario: EliminarMotoInstructionDataArgs["nombreConcesionario"];
+  serial: EliminarMotoInstructionDataArgs["serial"];
+};
+
+export async function getEliminarMotoInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: EliminarMotoAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountMoto,
+    TAccountKilometrajeMoto,
+    TAccountGarantia,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  EliminarMotoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    moto: { value: input.moto ?? null, isSigner: false, isWritable: true },
+    kilometrajeMoto: {
+      value: input.kilometrajeMoto ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    garantia: {
+      value: input.garantia ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.concesionario.value) {
+    accounts.concesionario.value = await findConcesionarioPda(
+      {
+        nombreConcesionario: getNonNullResolvedInstructionInput(
+          "nombreConcesionario",
+          args.nombreConcesionario
+        ),
+        owner: getAddressFromResolvedInstructionAccount(
+          "owner",
+          accounts.owner.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.moto.value) {
+    accounts.moto.value = await findMotoPda(
+      {
+        serial: getNonNullResolvedInstructionInput("serial", args.serial),
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.kilometrajeMoto.value) {
+    accounts.kilometrajeMoto.value = await findKilometrajeMotoPda(
+      {
+        moto: getAddressFromResolvedInstructionAccount(
+          "moto",
+          accounts.moto.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.garantia.value) {
+    accounts.garantia.value = await findGarantiaPda(
+      { serial: getNonNullResolvedInstructionInput("serial", args.serial) },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("moto", accounts.moto),
+      getAccountMeta("kilometrajeMoto", accounts.kilometrajeMoto),
+      getAccountMeta("garantia", accounts.garantia),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getEliminarMotoInstructionDataEncoder().encode(
+      args as EliminarMotoInstructionDataArgs
+    ),
+    programAddress,
+  } as EliminarMotoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
+}
+
 export type EliminarMotoInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountConcesionario extends InstructionAccountInput =
@@ -154,6 +369,7 @@ export type EliminarMotoInput<
   owner: TAccountOwner;
   concesionario: TAccountConcesionario;
   moto: TAccountMoto;
+  /** The handler validates its owner and closes it manually when program-owned. */
   kilometrajeMoto: TAccountKilometrajeMoto;
   garantia: TAccountGarantia;
   systemProgram?: TAccountSystemProgram;
@@ -309,6 +525,7 @@ export type ParsedEliminarMotoInstruction<
     owner: TAccountMetas[0];
     concesionario: TAccountMetas[1];
     moto: TAccountMetas[2];
+    /** The handler validates its owner and closes it manually when program-owned. */
     kilometrajeMoto: TAccountMetas[3];
     garantia: TAccountMetas[4];
     systemProgram: TAccountMetas[5];

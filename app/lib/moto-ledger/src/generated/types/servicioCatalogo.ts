@@ -27,6 +27,7 @@ import {
   type Encoder,
 } from "@solana/kit";
 
+/** A service offered in exchange for loyalty points. */
 export type ServicioCatalogo = {
   id: number;
   nombre: string;

@@ -35,12 +35,14 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findProgramaFidelidadPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const ACTUALIZAR_PUNTOS_FIDELIDAD_DISCRIMINATOR: ReadonlyUint8Array =
@@ -113,6 +115,123 @@ export function getActualizarPuntosFidelidadInstructionDataCodec(): FixedSizeCod
     getActualizarPuntosFidelidadInstructionDataEncoder(),
     getActualizarPuntosFidelidadInstructionDataDecoder()
   );
+}
+
+export type ActualizarPuntosFidelidadAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  programaFidelidad?: TAccountProgramaFidelidad;
+  puntosPorVenta: ActualizarPuntosFidelidadInstructionDataArgs["puntosPorVenta"];
+};
+
+export async function getActualizarPuntosFidelidadInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountProgramaFidelidad extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: ActualizarPuntosFidelidadAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountProgramaFidelidad
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  ActualizarPuntosFidelidadInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    programaFidelidad: {
+      value: input.programaFidelidad ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.programaFidelidad.value) {
+    accounts.programaFidelidad.value = await findProgramaFidelidadPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("programaFidelidad", accounts.programaFidelidad),
+    ],
+    data: getActualizarPuntosFidelidadInstructionDataEncoder().encode(
+      args as ActualizarPuntosFidelidadInstructionDataArgs
+    ),
+    programAddress,
+  } as ActualizarPuntosFidelidadInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountProgramaFidelidad,
+      InstructionAccountInputAddress<TAccountProgramaFidelidad>
+    >
+  >);
 }
 
 export type ActualizarPuntosFidelidadInput<

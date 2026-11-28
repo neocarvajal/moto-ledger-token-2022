@@ -34,12 +34,18 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import {
+  findAsociacionClientePda,
+  findIndiceWalletConcesionarioPda,
+  findWalletClientePda,
+} from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const VINCULAR_WALLET_CLIENTE_DISCRIMINATOR: ReadonlyUint8Array =
@@ -134,6 +140,259 @@ export function getVincularWalletClienteInstructionDataCodec(): FixedSizeCodec<
   );
 }
 
+export type VincularWalletClienteAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountWallet extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput = InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput = InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountIndiceWalletConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  wallet: TAccountWallet;
+  concesionario: TAccountConcesionario;
+  cliente: TAccountCliente;
+  asociacionCliente?: TAccountAsociacionCliente;
+  /** A real sale is required from this exact dealership, not merely a customer-wide sale counter. */
+  venta: TAccountVenta;
+  walletCliente?: TAccountWalletCliente;
+  indiceWalletConcesionario?: TAccountIndiceWalletConcesionario;
+  systemProgram?: TAccountSystemProgram;
+};
+
+export async function getVincularWalletClienteInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountWallet extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCliente extends InstructionAccountInput,
+  TAccountAsociacionCliente extends InstructionAccountInput,
+  TAccountVenta extends InstructionAccountInput,
+  TAccountWalletCliente extends InstructionAccountInput,
+  TAccountIndiceWalletConcesionario extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: VincularWalletClienteAsyncInput<
+    TAccountOwner,
+    TAccountWallet,
+    TAccountConcesionario,
+    TAccountCliente,
+    TAccountAsociacionCliente,
+    TAccountVenta,
+    TAccountWalletCliente,
+    TAccountIndiceWalletConcesionario,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  VincularWalletClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWallet,
+      InstructionAccountInputAddress<TAccountWallet>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountIndiceWalletConcesionario,
+      InstructionAccountInputAddress<TAccountIndiceWalletConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
+    wallet: { value: input.wallet ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    cliente: {
+      value: input.cliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    asociacionCliente: {
+      value: input.asociacionCliente ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    venta: { value: input.venta ?? null, isSigner: false, isWritable: false },
+    walletCliente: {
+      value: input.walletCliente ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    indiceWalletConcesionario: {
+      value: input.indiceWalletConcesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Resolve default values.
+  if (!accounts.asociacionCliente.value) {
+    accounts.asociacionCliente.value = await findAsociacionClientePda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.walletCliente.value) {
+    accounts.walletCliente.value = await findWalletClientePda(
+      {
+        cliente: getAddressFromResolvedInstructionAccount(
+          "cliente",
+          accounts.cliente.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.indiceWalletConcesionario.value) {
+    accounts.indiceWalletConcesionario.value =
+      await findIndiceWalletConcesionarioPda(
+        {
+          concesionario: getAddressFromResolvedInstructionAccount(
+            "concesionario",
+            accounts.concesionario.value
+          ),
+          wallet: getAddressFromResolvedInstructionAccount(
+            "wallet",
+            accounts.wallet.value
+          ),
+        },
+        { programAddress }
+      );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("wallet", accounts.wallet),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("cliente", accounts.cliente),
+      getAccountMeta("asociacionCliente", accounts.asociacionCliente),
+      getAccountMeta("venta", accounts.venta),
+      getAccountMeta("walletCliente", accounts.walletCliente),
+      getAccountMeta(
+        "indiceWalletConcesionario",
+        accounts.indiceWalletConcesionario
+      ),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getVincularWalletClienteInstructionDataEncoder().encode({}),
+    programAddress,
+  } as VincularWalletClienteInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWallet,
+      InstructionAccountInputAddress<TAccountWallet>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCliente,
+      InstructionAccountInputAddress<TAccountCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountAsociacionCliente,
+      InstructionAccountInputAddress<TAccountAsociacionCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountVenta,
+      InstructionAccountInputAddress<TAccountVenta>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountWalletCliente,
+      InstructionAccountInputAddress<TAccountWalletCliente>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountIndiceWalletConcesionario,
+      InstructionAccountInputAddress<TAccountIndiceWalletConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
+}
+
 export type VincularWalletClienteInput<
   TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
   TAccountWallet extends InstructionSignerInput = InstructionSignerInput,
@@ -155,6 +414,7 @@ export type VincularWalletClienteInput<
   concesionario: TAccountConcesionario;
   cliente: TAccountCliente;
   asociacionCliente: TAccountAsociacionCliente;
+  /** A real sale is required from this exact dealership, not merely a customer-wide sale counter. */
   venta: TAccountVenta;
   walletCliente: TAccountWalletCliente;
   indiceWalletConcesionario: TAccountIndiceWalletConcesionario;
@@ -353,6 +613,7 @@ export type ParsedVincularWalletClienteInstruction<
     concesionario: TAccountMetas[2];
     cliente: TAccountMetas[3];
     asociacionCliente: TAccountMetas[4];
+    /** A real sale is required from this exact dealership, not merely a customer-wide sale counter. */
     venta: TAccountMetas[5];
     walletCliente: TAccountMetas[6];
     indiceWalletConcesionario: TAccountMetas[7];

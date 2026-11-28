@@ -39,12 +39,15 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
+  getNonNullResolvedInstructionInput,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findGarantiaPda, findKilometrajeMotoPda, findMotoPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const REGISTRAR_MOTO_DISCRIMINATOR: ReadonlyUint8Array = new Uint8Array([
@@ -144,6 +147,200 @@ export function getRegistrarMotoInstructionDataCodec(): Codec<
     getRegistrarMotoInstructionDataEncoder(),
     getRegistrarMotoInstructionDataDecoder()
   );
+}
+
+export type RegistrarMotoAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput = InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput = InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  garantia?: TAccountGarantia;
+  moto?: TAccountMoto;
+  kilometrajeMoto?: TAccountKilometrajeMoto;
+  systemProgram?: TAccountSystemProgram;
+  serial: RegistrarMotoInstructionDataArgs["serial"];
+  placa: RegistrarMotoInstructionDataArgs["placa"];
+  marca: RegistrarMotoInstructionDataArgs["marca"];
+  modelo: RegistrarMotoInstructionDataArgs["modelo"];
+  color: RegistrarMotoInstructionDataArgs["color"];
+};
+
+export async function getRegistrarMotoInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountGarantia extends InstructionAccountInput,
+  TAccountMoto extends InstructionAccountInput,
+  TAccountKilometrajeMoto extends InstructionAccountInput,
+  TAccountSystemProgram extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: RegistrarMotoAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountGarantia,
+    TAccountMoto,
+    TAccountKilometrajeMoto,
+    TAccountSystemProgram
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  RegistrarMotoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: true },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    garantia: {
+      value: input.garantia ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    moto: { value: input.moto ?? null, isSigner: false, isWritable: true },
+    kilometrajeMoto: {
+      value: input.kilometrajeMoto ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+    systemProgram: {
+      value: input.systemProgram ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.garantia.value) {
+    accounts.garantia.value = await findGarantiaPda(
+      { serial: getNonNullResolvedInstructionInput("serial", args.serial) },
+      { programAddress }
+    );
+  }
+  if (!accounts.moto.value) {
+    accounts.moto.value = await findMotoPda(
+      {
+        serial: getNonNullResolvedInstructionInput("serial", args.serial),
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.kilometrajeMoto.value) {
+    accounts.kilometrajeMoto.value = await findKilometrajeMotoPda(
+      {
+        moto: getAddressFromResolvedInstructionAccount(
+          "moto",
+          accounts.moto.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+  if (!accounts.systemProgram.value) {
+    accounts.systemProgram.value =
+      "11111111111111111111111111111111" as Address<"11111111111111111111111111111111">;
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("garantia", accounts.garantia),
+      getAccountMeta("moto", accounts.moto),
+      getAccountMeta("kilometrajeMoto", accounts.kilometrajeMoto),
+      getAccountMeta("systemProgram", accounts.systemProgram),
+    ],
+    data: getRegistrarMotoInstructionDataEncoder().encode(
+      args as RegistrarMotoInstructionDataArgs
+    ),
+    programAddress,
+  } as RegistrarMotoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountGarantia,
+      InstructionAccountInputAddress<TAccountGarantia>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountMoto,
+      InstructionAccountInputAddress<TAccountMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountKilometrajeMoto,
+      InstructionAccountInputAddress<TAccountKilometrajeMoto>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountSystemProgram,
+      InstructionAccountInputAddress<TAccountSystemProgram>
+    >
+  >);
 }
 
 export type RegistrarMotoInput<

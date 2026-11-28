@@ -45,12 +45,14 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findCatalogoServiciosPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const ACTUALIZAR_SERVICIO_CATALOGO_DISCRIMINATOR: ReadonlyUint8Array =
@@ -139,6 +141,127 @@ export function getActualizarServicioCatalogoInstructionDataCodec(): Codec<
     getActualizarServicioCatalogoInstructionDataEncoder(),
     getActualizarServicioCatalogoInstructionDataDecoder()
   );
+}
+
+export type ActualizarServicioCatalogoAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  catalogoServicios?: TAccountCatalogoServicios;
+  servicioId: ActualizarServicioCatalogoInstructionDataArgs["servicioId"];
+  nombre: ActualizarServicioCatalogoInstructionDataArgs["nombre"];
+  descripcion: ActualizarServicioCatalogoInstructionDataArgs["descripcion"];
+  puntos: ActualizarServicioCatalogoInstructionDataArgs["puntos"];
+  activo: ActualizarServicioCatalogoInstructionDataArgs["activo"];
+};
+
+export async function getActualizarServicioCatalogoInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: ActualizarServicioCatalogoAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCatalogoServicios
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  ActualizarServicioCatalogoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    catalogoServicios: {
+      value: input.catalogoServicios ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.catalogoServicios.value) {
+    accounts.catalogoServicios.value = await findCatalogoServiciosPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("catalogoServicios", accounts.catalogoServicios),
+    ],
+    data: getActualizarServicioCatalogoInstructionDataEncoder().encode(
+      args as ActualizarServicioCatalogoInstructionDataArgs
+    ),
+    programAddress,
+  } as ActualizarServicioCatalogoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >
+  >);
 }
 
 export type ActualizarServicioCatalogoInput<

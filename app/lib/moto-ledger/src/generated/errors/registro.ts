@@ -77,7 +77,7 @@ export const REGISTRO_ERROR__SERVICIO_NO_DISPONIBLE = 0x178c; // 6028
 export const REGISTRO_ERROR__CATALOGO_LLENO = 0x178d; // 6029
 /** NombreServicioInvalido: El nombre del servicio debe contener entre 1 y 40 caracteres */
 export const REGISTRO_ERROR__NOMBRE_SERVICIO_INVALIDO = 0x178e; // 6030
-/** SaldoInsuficiente: El cliente no tiene suficientes puntos BERA para este servicio */
+/** SaldoInsuficiente: El cliente no tiene suficientes puntos para este servicio */
 export const REGISTRO_ERROR__SALDO_INSUFICIENTE = 0x178f; // 6031
 /** IdCanjeInvalido: El identificador del canje debe ser mayor a cero */
 export const REGISTRO_ERROR__ID_CANJE_INVALIDO = 0x1790; // 6032
@@ -182,7 +182,7 @@ if (process.env["NODE_ENV"] !== "production") {
     [REGISTRO_ERROR__PLACA_INVALIDA]: `Error, la placa debe tener una longitud de 7 caracteres`,
     [REGISTRO_ERROR__PRECIO_VENTA_INVALIDO]: `El precio de venta debe ser mayor a cero`,
     [REGISTRO_ERROR__PUNTOS_INVALIDOS]: `La cantidad de puntos debe ser mayor a cero`,
-    [REGISTRO_ERROR__SALDO_INSUFICIENTE]: `El cliente no tiene suficientes puntos BERA para este servicio`,
+    [REGISTRO_ERROR__SALDO_INSUFICIENTE]: `El cliente no tiene suficientes puntos para este servicio`,
     [REGISTRO_ERROR__SERVICIO_NO_DISPONIBLE]: `El servicio no esta disponible para canje`,
     [REGISTRO_ERROR__SERVICIO_NO_ENCONTRADO]: `El servicio no existe en el catalogo`,
     [REGISTRO_ERROR__TOKEN2022_REQUERIDO]: `Esta operacion requiere el programa Token-2022`,

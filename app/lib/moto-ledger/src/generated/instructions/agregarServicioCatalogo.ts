@@ -43,12 +43,14 @@ import {
 } from "@solana/kit";
 import {
   getAccountMetaFactory,
+  getAddressFromResolvedInstructionAccount,
   type InstructionAccountInput,
   type InstructionAccountInputAddress,
   type InstructionSignerInput,
   type ResolvedInstructionAccount,
   type ResolvedInstructionAccountMeta,
 } from "@solana/program-client-core";
+import { findCatalogoServiciosPda } from "../pdas";
 import { REGISTRO_PROGRAM_ADDRESS } from "../programs";
 
 export const AGREGAR_SERVICIO_CATALOGO_DISCRIMINATOR: ReadonlyUint8Array =
@@ -133,6 +135,126 @@ export function getAgregarServicioCatalogoInstructionDataCodec(): Codec<
     getAgregarServicioCatalogoInstructionDataEncoder(),
     getAgregarServicioCatalogoInstructionDataDecoder()
   );
+}
+
+export type AgregarServicioCatalogoAsyncInput<
+  TAccountOwner extends InstructionSignerInput = InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput =
+    InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput =
+    InstructionAccountInput,
+> = {
+  owner: TAccountOwner;
+  concesionario: TAccountConcesionario;
+  catalogoServicios?: TAccountCatalogoServicios;
+  nombre: AgregarServicioCatalogoInstructionDataArgs["nombre"];
+  descripcion: AgregarServicioCatalogoInstructionDataArgs["descripcion"];
+  puntos: AgregarServicioCatalogoInstructionDataArgs["puntos"];
+  activo: AgregarServicioCatalogoInstructionDataArgs["activo"];
+};
+
+export async function getAgregarServicioCatalogoInstructionAsync<
+  TAccountOwner extends InstructionSignerInput,
+  TAccountConcesionario extends InstructionAccountInput,
+  TAccountCatalogoServicios extends InstructionAccountInput,
+  TProgramAddress extends Address = typeof REGISTRO_PROGRAM_ADDRESS,
+>(
+  input: AgregarServicioCatalogoAsyncInput<
+    TAccountOwner,
+    TAccountConcesionario,
+    TAccountCatalogoServicios
+  >,
+  config?: {
+    programAddress?: TProgramAddress | { readonly address: TProgramAddress };
+  }
+): Promise<
+  AgregarServicioCatalogoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >
+  >
+> {
+  // Program address.
+  const programAddressInput =
+    config?.programAddress ?? REGISTRO_PROGRAM_ADDRESS;
+  const programAddress =
+    typeof programAddressInput === "string"
+      ? programAddressInput
+      : programAddressInput.address;
+
+  // Account meta helper.
+  const getAccountMeta = getAccountMetaFactory(programAddress, "programId");
+
+  // Original accounts.
+  const originalAccounts = {
+    owner: { value: input.owner ?? null, isSigner: true, isWritable: false },
+    concesionario: {
+      value: input.concesionario ?? null,
+      isSigner: false,
+      isWritable: false,
+    },
+    catalogoServicios: {
+      value: input.catalogoServicios ?? null,
+      isSigner: false,
+      isWritable: true,
+    },
+  };
+  const accounts = originalAccounts as Record<
+    keyof typeof originalAccounts,
+    ResolvedInstructionAccount
+  >;
+
+  // Original args.
+  const args = { ...input };
+
+  // Resolve default values.
+  if (!accounts.catalogoServicios.value) {
+    accounts.catalogoServicios.value = await findCatalogoServiciosPda(
+      {
+        concesionario: getAddressFromResolvedInstructionAccount(
+          "concesionario",
+          accounts.concesionario.value
+        ),
+      },
+      { programAddress }
+    );
+  }
+
+  return Object.freeze({
+    accounts: [
+      getAccountMeta("owner", accounts.owner),
+      getAccountMeta("concesionario", accounts.concesionario),
+      getAccountMeta("catalogoServicios", accounts.catalogoServicios),
+    ],
+    data: getAgregarServicioCatalogoInstructionDataEncoder().encode(
+      args as AgregarServicioCatalogoInstructionDataArgs
+    ),
+    programAddress,
+  } as AgregarServicioCatalogoInstruction<
+    TProgramAddress,
+    ResolvedInstructionAccountMeta<
+      TAccountOwner,
+      InstructionAccountInputAddress<TAccountOwner>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountConcesionario,
+      InstructionAccountInputAddress<TAccountConcesionario>
+    >,
+    ResolvedInstructionAccountMeta<
+      TAccountCatalogoServicios,
+      InstructionAccountInputAddress<TAccountCatalogoServicios>
+    >
+  >);
 }
 
 export type AgregarServicioCatalogoInput<
